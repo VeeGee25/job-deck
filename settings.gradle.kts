@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Job Deck"
+rootProject.name = "ApplyPilot"
 include(":app")
