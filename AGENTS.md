@@ -5,8 +5,9 @@ These instructions apply to the entire repository.
 ## Product and security rules
 
 - Job Deck is a personal job-application productivity tool. Keep user data local unless a feature explicitly and transparently requires a backend.
-- Never hardcode personal information, API keys, tokens, credentials, or production endpoints.
-- AI requests must eventually pass through an authenticated secure backend. The Android app must never contain a model-provider secret.
+- Never hardcode personal information, API keys, tokens, credentials, or private service endpoints.
+- AI requests must use an authenticated secure boundary. The approved Sign in with ChatGPT public-client flow may call the official OpenAI Responses API directly with user-delegated OAuth; all other provider integrations require a secure backend. The Android app must never contain a model-provider secret.
+- Store OAuth credentials with Android Keystore encryption, exclude them from backup, and never log authorization URLs, tokens, prompts, generated content, or clipboard text.
 - Do not add Retrofit, OkHttp, ML Kit, or another library until implemented behavior needs it.
 - Preserve clipboard contents only through the Android clipboard; do not log copied text.
 
@@ -50,20 +51,24 @@ These instructions apply to the entire repository.
 
 - Compose/Material 3 foundation and reusable design system
 - Light/dark theme persistence
-- Navigation shell with four persistent bottom destinations
+- Navigation shell with three persistent bottom destinations
 - Hilt, Room, DataStore, coroutines, and Flow foundation
-- Full local Quick Copy CRUD, search, favorites, clipboard copy, and visual feedback
-- Initial premium minimalist Home, AI Agent placeholder, Quick Copy, and Profile screens
-- Structured local professional profile and future-AI privacy controls
+- Full local Links CRUD, search, favorites, clipboard copy, and visual feedback
+- Premium minimalist AI Agent, Links, and Profile screens
 - Multiple local résumé versions, default selection, manual editing, and CRUD
 - On-device PDF/image OCR and plain-text résumé import
 - Room schema 1→2 migration plus migration and DAO instrumentation tests
-- Profile contact shortcut and curated Quick Copy categories
+- Sign in with ChatGPT public OAuth client using PKCE, loopback callback, ID-token verification, encrypted token storage, refresh, and revocation
+- Account-specific model discovery and streamed Responses API cover-letter generation
+- Per-model reasoning-level selection for Responses API generation
+- Per-letter company context, editable résumé-suggested closing names, and opt-in portfolio selection from Links
+- Automatic default-résumé grounding and local cover-letter history
+- Room schema 2→3 migration plus generated-content DAO and migration tests
 
 ## Remaining roadmap
 
-- AI Agent and secure backend integration
-- Generated content history
+- Additional AI workflows such as application-question answers and interview preparation
+- Multi-account ChatGPT account picker and richer session recovery UX
 - Richer structured résumé parsing and application-specific defaults
 - Network/cache error models and observability without sensitive-data logging
 - Automated test coverage, accessibility/localization review, adaptive layouts, and release configuration

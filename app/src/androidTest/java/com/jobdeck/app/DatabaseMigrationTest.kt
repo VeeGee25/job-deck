@@ -43,6 +43,42 @@ class DatabaseMigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrate2To3_createsGeneratedContentTable() {
+        helper.createDatabase(TEST_DATABASE_V3, 2).close()
+
+        helper.runMigrationsAndValidate(TEST_DATABASE_V3, 3, true).apply {
+            query("SELECT COUNT(*) FROM generated_content").use { cursor ->
+                check(cursor.moveToFirst())
+                check(cursor.getInt(0) == 0)
+            }
+            close()
+        }
+    }
+
+    @Test
+    @Throws(IOException::class)
+    fun migrate3To4_removesCategoryAndPreservesLinks() {
+        helper.createDatabase(TEST_DATABASE_V4, 3).apply {
+            insertQuickCopyFixture()
+            close()
+        }
+
+        helper.runMigrationsAndValidate(TEST_DATABASE_V4, 4, true).apply {
+            query("SELECT title, content FROM quick_copy_entries WHERE id = 1").use { cursor ->
+                check(cursor.moveToFirst())
+                check(cursor.getString(0) == "Email")
+                check(cursor.getString(1) == "user@example.com")
+            }
+            query("PRAGMA table_info(quick_copy_entries)").use { cursor ->
+                val nameIndex = cursor.getColumnIndexOrThrow("name")
+                while (cursor.moveToNext()) check(cursor.getString(nameIndex) != "category")
+            }
+            close()
+        }
+    }
+
     private fun SupportSQLiteDatabase.insertQuickCopyFixture() {
         execSQL(
             """INSERT INTO quick_copy_entries
@@ -53,5 +89,7 @@ class DatabaseMigrationTest {
 
     private companion object {
         const val TEST_DATABASE = "migration-test"
+        const val TEST_DATABASE_V3 = "migration-test-v3"
+        const val TEST_DATABASE_V4 = "migration-test-v4"
     }
 }

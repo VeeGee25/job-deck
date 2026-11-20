@@ -4,7 +4,6 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jobdeck.app.core.database.ApplyPilotDatabase
-import com.jobdeck.app.core.database.ProfileEntity
 import com.jobdeck.app.core.database.ResumeEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -16,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class ProfileResumeDaoTest {
+class ResumeDaoTest {
     private lateinit var database: ApplyPilotDatabase
 
     @Before
@@ -31,10 +30,7 @@ class ProfileResumeDaoTest {
     fun closeDatabase() = database.close()
 
     @Test
-    fun profileRoundTripAndResumeDefaultRepair() = runBlocking {
-        database.profileDao().upsert(ProfileEntity(fullName = "Test User", skills = "Kotlin"))
-        assertEquals("Test User", database.profileDao().observeProfile().first()?.fullName)
-
+    fun resumeDefaultRepair() = runBlocking {
         val firstId = database.resumeDao().insert(ResumeEntity(name = "Primary", extractedText = "One", isDefault = true))
         val secondId = database.resumeDao().insert(ResumeEntity(name = "Alternate", extractedText = "Two"))
         database.resumeDao().makeDefault(secondId)

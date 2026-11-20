@@ -13,20 +13,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,7 +97,7 @@ fun QuickCopyRoute(viewModel: QuickCopyViewModel = hiltViewModel()) {
     deletingEntry?.let { entry ->
         PilotDialog(
             title = "Delete ${entry.title}?",
-            message = "This Quick Copy entry will be permanently removed from this device.",
+            message = "This link will be permanently removed from this device.",
             confirmText = "Delete",
             onConfirm = {
                 viewModel.delete(entry)
@@ -131,23 +127,23 @@ private fun QuickCopyScreen(
             ExtendedFloatingActionButton(
                 onClick = onAdd,
                 icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text("New entry") },
+                text = { Text("New link") },
                 elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp),
             )
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(20.dp))
-            Text("Quick Copy", style = MaterialTheme.typography.headlineLarge)
+            Text("Links", style = MaterialTheme.typography.headlineLarge)
             Text(
-                "Tap any card to copy its content instantly.",
+                "Tap any title to copy its saved link instantly.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(18.dp))
             PilotInput(
                 value = query,
                 onValueChange = onQueryChange,
-                label = "Search entries",
+                label = "Search links",
                 leadingIcon = Icons.Outlined.Search,
             )
             Spacer(Modifier.height(14.dp))
@@ -187,7 +183,7 @@ private fun QuickCopyCard(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.ContentCopy, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Outlined.Link, null, tint = MaterialTheme.colorScheme.primary)
             Column(modifier = Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(entry.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -195,13 +191,6 @@ private fun QuickCopyCard(
                         Icon(Icons.Filled.Star, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(start = 6.dp))
                     }
                 }
-                Text(
-                    entry.content,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(entry.category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
             IconButton(onClick = onFavorite) {
                 Icon(if (entry.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder, "Favorite")
@@ -218,15 +207,15 @@ private fun EmptyQuickCopy(hasQuery: Boolean, onAdd: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 60.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Outlined.ContentCopy, null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Outlined.Link, null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(14.dp))
-        Text(if (hasQuery) "No matching entries" else "Build your shortcut library", style = MaterialTheme.typography.titleMedium)
+        Text(if (hasQuery) "No matching links" else "Build your link library", style = MaterialTheme.typography.titleMedium)
         Text(
-            if (hasQuery) "Try a different title, category, or phrase."
-            else "Save emails, links, and answers you use often.",
+            if (hasQuery) "Try a different title or link."
+            else "Save links you want available in one tap.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (!hasQuery) TextButton(onClick = onAdd) { Text("Create your first entry") }
+        if (!hasQuery) TextButton(onClick = onAdd) { Text("Create your first link") }
     }
 }
 
@@ -244,30 +233,17 @@ private fun QuickCopyEditorSheet(
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(if (initial.id == 0L) "New Quick Copy" else "Edit Quick Copy", style = MaterialTheme.typography.headlineSmall)
-            Text("Make important application details available in one tap.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (initial.id == 0L) "New link" else "Edit link", style = MaterialTheme.typography.headlineSmall)
+            Text("Keep useful application links available in one tap.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider()
             PilotInput(draft.title, { draft = draft.copy(title = it) }, "Title")
             PilotInput(
                 value = draft.content,
                 onValueChange = { draft = draft.copy(content = it) },
-                label = "Text content",
+                label = "Link",
                 singleLine = false,
                 minLines = 3,
             )
-            PilotInput(draft.category, { draft = draft.copy(category = it) }, "Category")
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                listOf("General", "Profile", "Contact", "Application", "Links").forEach { category ->
-                    FilterChip(
-                        selected = draft.category == category,
-                        onClick = { draft = draft.copy(category = category) },
-                        label = { Text(category) },
-                    )
-                }
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -286,7 +262,7 @@ private fun QuickCopyEditorSheet(
                 }
             }
             PilotPrimaryButton(
-                text = if (initial.id == 0L) "Create entry" else "Save changes",
+                text = if (initial.id == 0L) "Create link" else "Save changes",
                 onClick = { onSave(draft) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = isValid,

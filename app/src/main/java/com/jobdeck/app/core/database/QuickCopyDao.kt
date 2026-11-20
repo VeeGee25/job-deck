@@ -11,7 +11,7 @@ interface QuickCopyDao {
     @Query(
         """SELECT * FROM quick_copy_entries
         WHERE :query = '' OR title LIKE '%' || :query || '%'
-            OR content LIKE '%' || :query || '%' OR category LIKE '%' || :query || '%'
+            OR content LIKE '%' || :query || '%'
         ORDER BY isFavorite DESC, updatedAt DESC"""
     )
     fun observeEntries(query: String): Flow<List<QuickCopyEntity>>

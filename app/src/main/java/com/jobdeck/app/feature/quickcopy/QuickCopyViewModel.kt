@@ -18,7 +18,6 @@ data class QuickCopyDraft(
     val id: Long = 0,
     val title: String = "",
     val content: String = "",
-    val category: String = "General",
     val isFavorite: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
 )
@@ -44,7 +43,6 @@ class QuickCopyViewModel @Inject constructor(
                     id = draft.id,
                     title = draft.title.trim(),
                     content = draft.content.trim(),
-                    category = draft.category.trim().ifBlank { "General" },
                     isFavorite = draft.isFavorite,
                     createdAt = draft.createdAt,
                     updatedAt = System.currentTimeMillis(),
@@ -68,7 +66,6 @@ fun QuickCopyEntity.toDraft() = QuickCopyDraft(
     id = id,
     title = title,
     content = content,
-    category = category,
     isFavorite = isFavorite,
     createdAt = createdAt,
 )
