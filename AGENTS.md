@@ -50,6 +50,7 @@ These instructions apply to the entire repository.
 ## Completed scope
 
 - Compose/Material 3 foundation and reusable design system
+- Official Job Deck launcher icon and wordmark assets under `branding/`
 - Light/dark theme persistence
 - Navigation shell with three persistent bottom destinations
 - Hilt, Room, DataStore, coroutines, and Flow foundation

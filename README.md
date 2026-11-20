@@ -5,6 +5,7 @@ Job Deck is a local-first Android job-application assistant built with Kotlin an
 ## Current features
 
 - Material 3 Compose interface with persistent AI Agent, Links, and Profile navigation
+- Official Job Deck adaptive launcher icon, monochrome icon, and in-app wordmark
 - Light/dark theme preference through DataStore
 - Local Links CRUD, search, favorites, one-tap clipboard copy, and snackbar feedback
 - Multiple local résumé versions with import, editing, and default selection
