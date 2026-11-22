@@ -79,7 +79,6 @@ fun AiAgentRoute(
         onCandidateNameChange = viewModel::setCandidateName,
         onJobPostingChange = viewModel::setJobPosting,
         onIncludePortfolioChange = viewModel::setIncludePortfolio,
-        onSelectPortfolioLink = viewModel::selectPortfolioLink,
         onSelectModel = viewModel::selectModel,
         onSelectReasoningLevel = viewModel::selectReasoningLevel,
         onGenerate = viewModel::generate,
@@ -103,7 +102,6 @@ private fun AiAgentScreen(
     onCandidateNameChange: (String) -> Unit,
     onJobPostingChange: (String) -> Unit,
     onIncludePortfolioChange: (Boolean) -> Unit,
-    onSelectPortfolioLink: (Long) -> Unit,
     onSelectModel: (String) -> Unit,
     onSelectReasoningLevel: (ReasoningLevel) -> Unit,
     onGenerate: () -> Unit,
@@ -192,7 +190,6 @@ private fun AiAgentScreen(
                 if (state.includePortfolio) {
                     PortfolioLinkPicker(
                         state = state,
-                        onSelect = onSelectPortfolioLink,
                         onOpenLinks = onOpenLinks,
                     )
                 }
@@ -211,7 +208,7 @@ private fun AiAgentScreen(
                         state.candidateName.isNotBlank() &&
                         state.jobPosting.isNotBlank() &&
                         state.selectedModel.isNotBlank() &&
-                        (!state.includePortfolio || state.selectedPortfolioLink != null),
+                        (!state.includePortfolio || state.portfolioLink != null),
                 )
                 if (state.isGenerating && state.output.isBlank()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
@@ -226,15 +223,15 @@ private fun AiAgentScreen(
 @Composable
 private fun PortfolioLinkPicker(
     state: AiAgentUiState,
-    onSelect: (Long) -> Unit,
     onOpenLinks: () -> Unit,
 ) {
-    if (state.links.isEmpty()) {
+    val portfolioLink = state.portfolioLink
+    if (portfolioLink == null) {
         PilotCard(onClick = onOpenLinks, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("No saved links", style = MaterialTheme.typography.titleMedium)
+                Text("Portfolio link not found", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Save your portfolio on the Links page, then select it here.",
+                    "Add a link titled Portfolio on the Links page to include it in cover letters.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 PilotPrimaryButton("Open Links", onOpenLinks, Modifier.fillMaxWidth())
@@ -243,25 +240,20 @@ private fun PortfolioLinkPicker(
         return
     }
 
-    var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Portfolio link", style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(state.selectedPortfolioLink?.title ?: "Choose a saved link")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            state.links.forEach { link ->
-                DropdownMenuItem(
-                    text = { Text(link.title) },
-                    onClick = {
-                        onSelect(link.id)
-                        expanded = false
-                    },
+        PilotCard(onClick = onOpenLinks, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(portfolioLink.title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    portfolioLink.content,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
         Text(
-            "Loaded from your local Links library.",
+            "Fixed to the Portfolio item in your local Links library.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )

@@ -1,6 +1,8 @@
 package com.jobdeck.app.feature.agent
 
+import com.jobdeck.app.core.database.QuickCopyEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CoverLetterNormalizerTest {
@@ -45,5 +47,27 @@ class CoverLetterNormalizerTest {
             |Professional Experience""".trimMargin()
 
         assertEquals("Alex Morgan", resume.extractCandidateName())
+    }
+
+    @Test
+    fun portfolioLinkOnlyUsesEntryTitledPortfolio() {
+        val portfolio = QuickCopyEntity(id = 2, title = "Portfolio", content = "https://portfolio.example")
+        val state = AiAgentUiState(
+            links = listOf(
+                QuickCopyEntity(id = 1, title = "LinkedIn", content = "https://linkedin.example"),
+                portfolio,
+            ),
+        )
+
+        assertEquals(portfolio, state.portfolioLink)
+    }
+
+    @Test
+    fun portfolioLinkIgnoresOtherSavedLinks() {
+        val state = AiAgentUiState(
+            links = listOf(QuickCopyEntity(title = "Personal website", content = "https://example.com")),
+        )
+
+        assertNull(state.portfolioLink)
     }
 }

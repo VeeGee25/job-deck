@@ -36,7 +36,6 @@ data class AiAgentUiState(
     val jobPosting: String = "",
     val includePortfolio: Boolean = false,
     val links: List<QuickCopyEntity> = emptyList(),
-    val selectedPortfolioLinkId: Long? = null,
     val resumes: List<ResumeEntity> = emptyList(),
     val output: String = "",
     val isGenerating: Boolean = false,
@@ -46,9 +45,11 @@ data class AiAgentUiState(
     val selectedReasoningLevel: ReasoningLevel
         get() = reasoningByModel[selectedModel] ?: ReasoningLevel.AUTOMATIC
 
-    val selectedPortfolioLink: QuickCopyEntity?
-        get() = links.firstOrNull { it.id == selectedPortfolioLinkId }
+    val portfolioLink: QuickCopyEntity?
+        get() = links.firstOrNull { it.title.trim().equals(PORTFOLIO_LINK_TITLE, ignoreCase = true) }
 }
+
+private const val PORTFOLIO_LINK_TITLE = "Portfolio"
 
 @HiltViewModel
 class AiAgentViewModel @Inject constructor(
@@ -72,14 +73,10 @@ class AiAgentViewModel @Inject constructor(
                 .collect { (session, resumes, links) ->
                     _state.update { current ->
                         val defaultResume = resumes.firstOrNull { it.isDefault } ?: resumes.firstOrNull()
-                        val selectedPortfolioLinkId = current.selectedPortfolioLinkId
-                            ?.takeIf { selectedId -> links.any { it.id == selectedId } }
-                            ?: links.firstOrNull()?.id
                         current.copy(
                             session = session,
                             resumes = resumes,
                             links = links,
-                            selectedPortfolioLinkId = selectedPortfolioLinkId,
                             candidateName = current.candidateName.ifBlank {
                                 defaultResume?.extractedText?.extractCandidateName().orEmpty()
                             },
@@ -99,9 +96,6 @@ class AiAgentViewModel @Inject constructor(
     fun setJobPosting(value: String) = _state.update { it.copy(jobPosting = value, error = null) }
     fun setIncludePortfolio(value: Boolean) = _state.update {
         it.copy(includePortfolio = value, error = null)
-    }
-    fun selectPortfolioLink(id: Long) = _state.update {
-        it.copy(selectedPortfolioLinkId = id, error = null)
     }
     fun selectModel(value: String) = _state.update { it.copy(selectedModel = value) }
     fun selectReasoningLevel(value: ReasoningLevel) = _state.update { current ->
@@ -143,8 +137,8 @@ class AiAgentViewModel @Inject constructor(
                 _state.update { it.copy(error = "Add your name for the closing remark.") }
                 return
             }
-            snapshot.includePortfolio && snapshot.selectedPortfolioLink == null -> {
-                _state.update { it.copy(error = "Select a saved portfolio link or turn off portfolio inclusion.") }
+            snapshot.includePortfolio && snapshot.portfolioLink == null -> {
+                _state.update { it.copy(error = "Add a link titled Portfolio on the Links page or turn off portfolio inclusion.") }
                 return
             }
             snapshot.jobPosting.isBlank() || snapshot.selectedModel.isBlank() -> {
@@ -200,7 +194,7 @@ class AiAgentViewModel @Inject constructor(
         appendLine("Target company: ${state.companyName.ifBlank { "Use the company from the posting" }}")
         appendLine("Candidate name for the closing: ${state.candidateName.trim()}")
         if (state.includePortfolio) {
-            appendLine("Include this exact portfolio link naturally in the letter body: ${state.selectedPortfolioLink?.content.orEmpty()}")
+            appendLine("Include this exact portfolio link naturally in the letter body: ${state.portfolioLink?.content.orEmpty()}")
         } else {
             appendLine("Do not include a portfolio link.")
         }
