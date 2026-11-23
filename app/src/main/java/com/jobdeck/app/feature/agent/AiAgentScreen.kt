@@ -40,8 +40,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,6 +52,7 @@ import com.jobdeck.app.core.ai.ReasoningLevel
 import com.jobdeck.app.ui.components.PilotCard
 import com.jobdeck.app.ui.components.PilotInput
 import com.jobdeck.app.ui.components.PilotPrimaryButton
+import com.jobdeck.app.ui.components.glassSurface
 import kotlinx.coroutines.launch
 
 @Composable
@@ -114,8 +116,12 @@ private fun AiAgentScreen(
     Column(Modifier.fillMaxSize()) {
         SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF101044),
+            modifier = Modifier.fillMaxWidth().glassSurface(
+                shape = RectangleShape,
+                intensity = 0.76f,
+                preserveDarkBackdrop = true,
+            ),
+            color = Color.Transparent,
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),

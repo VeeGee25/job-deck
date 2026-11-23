@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
@@ -41,8 +45,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -121,7 +129,8 @@ private fun QuickCopyScreen(
     snackbarHostState: SnackbarHostState,
 ) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
@@ -227,22 +236,44 @@ private fun QuickCopyEditorSheet(
 ) {
     var draft by remember(initial) { mutableStateOf(initial) }
     val isValid = draft.title.isNotBlank() && draft.content.isNotBlank()
+    val focusManager = LocalFocusManager.current
 
     PilotBottomSheet(onDismiss = onDismiss) {
         Column(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 10.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(if (initial.id == 0L) "New link" else "Edit link", style = MaterialTheme.typography.headlineSmall)
-            Text("Keep useful application links available in one tap.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Enter a title and the link. Both fields are required.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             HorizontalDivider()
-            PilotInput(draft.title, { draft = draft.copy(title = it) }, "Title")
+            PilotInput(
+                value = draft.title,
+                onValueChange = { draft = draft.copy(title = it) },
+                label = "Title",
+                placeholder = "Portfolio",
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                ),
+            )
             PilotInput(
                 value = draft.content,
                 onValueChange = { draft = draft.copy(content = it) },
                 label = "Link",
-                singleLine = false,
-                minLines = 3,
+                placeholder = "https://example.com",
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
