@@ -17,15 +17,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -84,6 +87,7 @@ fun AiAgentRoute(
         onSelectModel = viewModel::selectModel,
         onSelectReasoningLevel = viewModel::selectReasoningLevel,
         onGenerate = viewModel::generate,
+        onNewCoverLetter = viewModel::startNewCoverLetter,
         onOpenHistory = onOpenHistory,
         onOpenProfile = onOpenProfile,
         onOpenLinks = onOpenLinks,
@@ -107,14 +111,24 @@ private fun AiAgentScreen(
     onSelectModel: (String) -> Unit,
     onSelectReasoningLevel: (ReasoningLevel) -> Unit,
     onGenerate: () -> Unit,
+    onNewCoverLetter: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenLinks: () -> Unit,
     onCopy: (String) -> Unit,
     snackbar: SnackbarHostState,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onNewCoverLetter) {
+                Icon(Icons.Filled.Add, contentDescription = "New cover letter")
+            }
+        },
+    ) { scaffoldPadding ->
+        Column(Modifier.fillMaxSize().padding(scaffoldPadding)) {
         Surface(
             modifier = Modifier.fillMaxWidth().glassSurface(
                 shape = RectangleShape,
@@ -170,9 +184,14 @@ private fun AiAgentScreen(
                 PilotInput(
                     value = state.jobPosting,
                     onValueChange = onJobPostingChange,
-                    label = "Paste job posting",
+                    label = "Job description and requirements",
                     singleLine = false,
                     minLines = 8,
+                )
+                Text(
+                    "Paste the full posting. Job Deck compares its responsibilities and requirements with your résumé before drafting.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
                 )
                 PilotCard(onClick = { onIncludePortfolioChange(!state.includePortfolio) }, modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -224,6 +243,7 @@ private fun AiAgentScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+}
 }
 
 @Composable

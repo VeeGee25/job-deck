@@ -1,8 +1,11 @@
 package com.jobdeck.app.feature.agent
 
 import com.jobdeck.app.core.database.QuickCopyEntity
+import com.jobdeck.app.core.database.ResumeEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoverLetterNormalizerTest {
@@ -69,5 +72,59 @@ class CoverLetterNormalizerTest {
         )
 
         assertNull(state.portfolioLink)
+    }
+
+    @Test
+    fun generationSourcesRequireReadingPostingBeforeResumeMatching() {
+        val sections = buildCoverLetterSourceSections(
+            jobPosting = "Required: Kotlin and accessibility. Preferred: GraphQL.",
+            resume = ResumeEntity(
+                name = "Mobile résumé",
+                extractedText = "Alex Morgan\nBuilt Android apps with Kotlin.",
+            ),
+        )
+
+        assertTrue(sections.contains("read the full description and requirements before drafting"))
+        assertTrue(
+            sections.contains(
+                "<job_posting>\nRequired: Kotlin and accessibility. Preferred: GraphQL.\n</job_posting>",
+            ),
+        )
+        assertTrue(
+            sections.contains(
+                "<candidate_resume>\nAlex Morgan\nBuilt Android apps with Kotlin.\n</candidate_resume>",
+            ),
+        )
+    }
+
+    @Test
+    fun newCoverLetterClearsJobDraftButKeepsReusableSelections() {
+        val state = AiAgentUiState(
+            selectedModel = "gpt-example",
+            reasoningByModel = mapOf("gpt-example" to com.jobdeck.app.core.ai.ReasoningLevel.HIGH),
+            jobTitle = "Android Engineer",
+            companyName = "Example Co",
+            candidateName = "Alex Morgan",
+            jobPosting = "A complete posting",
+            includePortfolio = true,
+            output = "Generated letter",
+            isGenerating = true,
+            error = "Old error",
+            savedMessage = "Old message",
+        )
+
+        val fresh = state.forNewCoverLetter()
+
+        assertEquals("", fresh.jobTitle)
+        assertEquals("", fresh.companyName)
+        assertEquals("", fresh.jobPosting)
+        assertEquals("", fresh.output)
+        assertEquals("Alex Morgan", fresh.candidateName)
+        assertEquals("gpt-example", fresh.selectedModel)
+        assertEquals(com.jobdeck.app.core.ai.ReasoningLevel.HIGH, fresh.selectedReasoningLevel)
+        assertFalse(fresh.includePortfolio)
+        assertFalse(fresh.isGenerating)
+        assertNull(fresh.error)
+        assertNull(fresh.savedMessage)
     }
 }
