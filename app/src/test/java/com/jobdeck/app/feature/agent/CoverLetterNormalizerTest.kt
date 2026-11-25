@@ -127,4 +127,11 @@ class CoverLetterNormalizerTest {
         assertNull(fresh.error)
         assertNull(fresh.savedMessage)
     }
+
+    @Test
+    fun detectsJobPostingLinksThatRequireWebAccess() {
+        assertTrue("https://jobs.example.com/roles/123".containsJobPostingLink())
+        assertTrue("See www.example.com/job?id=123 for details".containsJobPostingLink())
+        assertFalse("Kotlin experience and strong communication required.".containsJobPostingLink())
+    }
 }

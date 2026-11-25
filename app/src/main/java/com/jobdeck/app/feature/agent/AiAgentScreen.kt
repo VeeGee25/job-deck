@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -121,6 +122,8 @@ private fun AiAgentScreen(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { JobDeckHeader() },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = onNewCoverLetter) {
@@ -128,28 +131,12 @@ private fun AiAgentScreen(
             }
         },
     ) { scaffoldPadding ->
-        Column(Modifier.fillMaxSize().padding(scaffoldPadding)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().glassSurface(
-                shape = RectangleShape,
-                intensity = 0.76f,
-                preserveDarkBackdrop = true,
-            ),
-            color = Color.Transparent,
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.job_deck_wordmark),
-                    contentDescription = "Job Deck",
-                    modifier = Modifier.width(216.dp).height(64.dp),
-                )
-            }
-        }
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(scaffoldPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -189,7 +176,7 @@ private fun AiAgentScreen(
                     minLines = 8,
                 )
                 Text(
-                    "Paste the full posting. Job Deck compares its responsibilities and requirements with your résumé before drafting.",
+                    "Paste the full posting or a public job-posting link. Links are opened through ChatGPT web search when you create the letter.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -244,6 +231,28 @@ private fun AiAgentScreen(
         }
     }
 }
+
+@Composable
+private fun JobDeckHeader() {
+    Surface(
+        modifier = Modifier.fillMaxWidth().glassSurface(
+            shape = RectangleShape,
+            intensity = 0.76f,
+            preserveDarkBackdrop = true,
+        ),
+        color = Color.Transparent,
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.job_deck_wordmark),
+                contentDescription = "Job Deck",
+                modifier = Modifier.width(216.dp).height(64.dp),
+            )
+        }
+    }
 }
 
 @Composable

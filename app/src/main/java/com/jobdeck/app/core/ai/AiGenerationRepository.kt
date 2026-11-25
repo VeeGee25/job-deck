@@ -19,6 +19,7 @@ interface AiGenerationRepository {
         reasoningLevel: ReasoningLevel,
         instructions: String,
         input: String,
+        webSearchRequired: Boolean = false,
     ): Flow<AiStreamEvent>
 }
 
@@ -54,6 +55,7 @@ class OpenAiGenerationRepository @Inject constructor(
         reasoningLevel: ReasoningLevel,
         instructions: String,
         input: String,
+        webSearchRequired: Boolean,
     ): Flow<AiStreamEvent> = flow<AiStreamEvent> {
         var retry = true
         while (true) {
@@ -64,6 +66,17 @@ class OpenAiGenerationRepository @Inject constructor(
                 put("input", JSONArray().put(JSONObject().put("role", "user").put("content", input)))
                 reasoningLevel.apiValue?.let { effort ->
                     put("reasoning", JSONObject().put("effort", effort))
+                }
+                if (webSearchRequired) {
+                    put(
+                        "tools",
+                        JSONArray().put(
+                            JSONObject()
+                                .put("type", "web_search")
+                                .put("external_web_access", true),
+                        ),
+                    )
+                    put("tool_choice", "required")
                 }
                 put("store", false)
                 put("stream", true)
@@ -82,7 +95,7 @@ class OpenAiGenerationRepository @Inject constructor(
                 val error = response.errorBody()?.string().orEmpty()
                 val code = response.code()
                 response.body()?.close()
-                throw mapError(code, error)
+                throw mapError(code, error, webSearchRequired = webSearchRequired)
             }
             var completed = false
             val responseBody = response.body() ?: throw IOException("The response stream was empty.")
@@ -100,7 +113,7 @@ class OpenAiGenerationRepository @Inject constructor(
                             completed = true
                             emit(AiStreamEvent.Completed)
                         }
-                        "response.failed", "error" -> throw mapStreamError(event)
+                        "response.failed", "error" -> throw mapStreamError(event, webSearchRequired)
                         "response.incomplete" -> throw AiException.Temporary("The response ended before completion. Please retry.")
                     }
                 }
@@ -110,13 +123,23 @@ class OpenAiGenerationRepository @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun mapStreamError(event: JSONObject): AiException {
+    private fun mapStreamError(event: JSONObject, webSearchRequired: Boolean): AiException {
         val error = event.optJSONObject("error")
             ?: event.optJSONObject("response")?.optJSONObject("error")
-        return mapError(0, error?.toString().orEmpty(), error?.optString("code"))
+        return mapError(
+            status = 0,
+            body = error?.toString().orEmpty(),
+            knownCode = error?.optString("code"),
+            webSearchRequired = webSearchRequired,
+        )
     }
 
-    private fun mapError(status: Int, body: String, knownCode: String? = null): AiException {
+    private fun mapError(
+        status: Int,
+        body: String,
+        knownCode: String? = null,
+        webSearchRequired: Boolean = false,
+    ): AiException {
         val code = knownCode ?: runCatching {
             val json = JSONObject(body)
             json.optJSONObject("error")?.optString("code").orEmpty()
@@ -125,7 +148,11 @@ class OpenAiGenerationRepository @Inject constructor(
             "subscription_sharing_usage_limit_exceeded" -> "Your ChatGPT plan usage limit has been reached. Check ChatGPT Settings > Usage."
             "subscription_sharing_user_not_eligible" -> "This ChatGPT account or workspace is not eligible for plan usage."
             "subscription_sharing_usage_unavailable", "subscription_sharing_user_unavailable" -> "ChatGPT plan usage is temporarily unavailable."
-            "subscription_sharing_unsupported_capability" -> "The selected model does not support this request."
+            "subscription_sharing_unsupported_capability" -> if (webSearchRequired) {
+                "The selected model does not support opening job-posting links. Choose another model or paste the posting text."
+            } else {
+                "The selected model does not support this request."
+            }
             else -> when (status) {
                 401 -> "Your ChatGPT session is no longer valid. Sign in again."
                 403 -> "ChatGPT plan usage is not available for this account, workspace, or region."
