@@ -185,8 +185,8 @@ fun Modifier.glassSurface(
                     drawRect(
                         color = when {
                             preserveDarkBackdrop -> Color.Black.copy(alpha = 0.10f)
-                            isDark -> colorScheme.background.copy(alpha = 0.70f)
-                            else -> colorScheme.background.copy(alpha = 0.68f)
+                            isDark -> colorScheme.background.copy(alpha = GLASS_CARD_SCRIM_DARK)
+                            else -> colorScheme.background.copy(alpha = GLASS_CARD_SCRIM_LIGHT)
                         }
                     )
                     drawRect(
@@ -237,6 +237,16 @@ fun Modifier.glassSurface(
             }
         }
 }
+
+/*
+ * Scrim opacities over liquid_glass_background.png. These are the minimums (plus a small
+ * margin) that keep every text color role at WCAG AA 4.5:1 over the brightest areas of the
+ * image. Lowering them makes text unreadable on the bright cyan streaks.
+ */
+const val GLASS_PAGE_SCRIM_LIGHT = 0.80f
+const val GLASS_PAGE_SCRIM_DARK = 0.72f
+private const val GLASS_CARD_SCRIM_LIGHT = 0.74f
+private const val GLASS_CARD_SCRIM_DARK = 0.82f
 
 private fun Outline.toPath(): Path = when (this) {
     is Outline.Generic -> path

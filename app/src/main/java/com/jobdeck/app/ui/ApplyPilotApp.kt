@@ -39,6 +39,8 @@ import com.jobdeck.app.feature.history.GeneratedHistoryRoute
 import com.jobdeck.app.feature.profile.ProfileRoute
 import com.jobdeck.app.feature.quickcopy.QuickCopyRoute
 import com.jobdeck.app.feature.resume.ResumeRoute
+import com.jobdeck.app.ui.components.GLASS_PAGE_SCRIM_DARK
+import com.jobdeck.app.ui.components.GLASS_PAGE_SCRIM_LIGHT
 import com.jobdeck.app.ui.components.glassSurface
 
 private enum class Destination(val route: String, val label: String, val icon: ImageVector) {
@@ -67,7 +69,7 @@ fun ApplyPilotApp() {
             Box(
                 Modifier.fillMaxSize().background(
                     MaterialTheme.colorScheme.background.copy(
-                        alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.66f else 0.70f,
+                        alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) GLASS_PAGE_SCRIM_DARK else GLASS_PAGE_SCRIM_LIGHT,
                     )
                 )
             )

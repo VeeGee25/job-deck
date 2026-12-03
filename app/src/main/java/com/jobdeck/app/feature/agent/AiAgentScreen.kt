@@ -20,6 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -41,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -212,7 +215,11 @@ private fun AiAgentScreen(
                 }
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 PilotPrimaryButton(
-                    text = if (state.isGenerating) "Creating…" else "Create cover letter",
+                    text = when (state.generationStage) {
+                        GenerationStage.IDLE -> "Create cover letter"
+                        GenerationStage.ANALYZING -> "Analyzing posting…"
+                        GenerationStage.WRITING -> "Writing letter…"
+                    },
                     onClick = onGenerate,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isGenerating &&
@@ -222,9 +229,8 @@ private fun AiAgentScreen(
                         state.selectedModel.isNotBlank() &&
                         (!state.includePortfolio || state.portfolioLink != null),
                 )
-                if (state.isGenerating && state.output.isBlank()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
-                }
+                if (state.isGenerating && state.output.isBlank()) GenerationProgress(state.generationStage)
+                state.analysis?.let { RequirementsCard(it) }
                 if (state.output.isNotBlank()) OutputCard(state.output, onCopy)
             }
             Spacer(Modifier.height(24.dp))
@@ -346,6 +352,83 @@ private fun ReasoningPicker(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
+    }
+}
+
+@Composable
+private fun GenerationProgress(stage: GenerationStage) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator()
+        Text(
+            text = when (stage) {
+                GenerationStage.ANALYZING -> "Identifying the job requirements…"
+                else -> "Aligning your letter with the requirements…"
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun RequirementsCard(analysis: JobAnalysis) {
+    var expanded by rememberSaveable(analysis) { mutableStateOf(true) }
+    PilotCard(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Job requirements", style = MaterialTheme.typography.titleLarge)
+                    if (analysis.requiredCount > 0) {
+                        Text(
+                            "Your résumé covers ${analysis.requiredMatchedCount} of ${analysis.requiredCount} required qualifications",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = if (expanded) "Hide job requirements" else "Show job requirements",
+                )
+            }
+            if (expanded) {
+                if (analysis.summary.isNotBlank()) {
+                    Text(analysis.summary, style = MaterialTheme.typography.bodyMedium)
+                }
+                RequirementCategory.entries.forEach { category ->
+                    val items = analysis.requirements.filter { it.category == category }
+                    if (items.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(category.label, style = MaterialTheme.typography.titleMedium)
+                            items.forEach { RequirementRow(it) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RequirementRow(requirement: JobRequirement) {
+    val matchColor = when (requirement.match) {
+        RequirementMatch.STRONG -> MaterialTheme.colorScheme.primary
+        RequirementMatch.PARTIAL -> MaterialTheme.colorScheme.tertiary
+        RequirementMatch.GAP -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(requirement.text, style = MaterialTheme.typography.bodyLarge)
+        Text(requirement.match.label, color = matchColor, style = MaterialTheme.typography.labelLarge)
+        if (requirement.evidence.isNotBlank() && requirement.match != RequirementMatch.GAP) {
+            Text(
+                requirement.evidence,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 

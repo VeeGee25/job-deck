@@ -108,7 +108,8 @@ class CoverLetterNormalizerTest {
             jobPosting = "A complete posting",
             includePortfolio = true,
             output = "Generated letter",
-            isGenerating = true,
+            generationStage = GenerationStage.WRITING,
+            analysis = JobAnalysis(summary = "Old analysis"),
             error = "Old error",
             savedMessage = "Old message",
         )
@@ -124,6 +125,7 @@ class CoverLetterNormalizerTest {
         assertEquals(com.jobdeck.app.core.ai.ReasoningLevel.HIGH, fresh.selectedReasoningLevel)
         assertFalse(fresh.includePortfolio)
         assertFalse(fresh.isGenerating)
+        assertNull(fresh.analysis)
         assertNull(fresh.error)
         assertNull(fresh.savedMessage)
     }
